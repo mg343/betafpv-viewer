@@ -1,0 +1,48 @@
+CWInterface.IO80211ControllerInfo [@16@0:8] = nil
+CWInterface.activePHYMode [q16@0:8] = 5
+CWInterface.aggregateNoise [q16@0:8] = -94
+CWInterface.aggregateRSSI [q16@0:8] = -51
+CWInterface.airplayStatistics [@16@0:8] = nil
+CWInterface.availableWLANChannels [@16@0:8] = {(     <CWChannel: 0x7dd06c910> [channelNumber=1(6GHz), channelWidth={40MHz(+1)}, active],     <CWChannel: 0x7dd06c000> [channelNumber=1(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06c010> [channelNumber=2(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06c020> [channelNumber=3(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06c030> [channelNumber=4(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06c040> [channelNumber=5(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06c050> [channelNumber=6(2GHz), channelWidth={20MHz}, active],     <...
+CWInterface.awdlOperatingMode [@16@0:8] = nil
+CWInterface.awdlServiceManager [@16@0:8] = nil
+CWInterface.btcStatus [@16@0:8] = btc_status coex:No tdm:No hybrid:No bt ant req count: 0 bt ant grant count: 0 bt ant grant duration (usec): 0 bt abort count: 0 antenna due to ACL: No antenna due to SCO: No antenna due to eSCO: No antenna due to A2DP: No antenna due to Sniff: No antenna due to PageScan: No antenna due to InquiryScan: No antenna due to Page: No antenna due to Inquiry: No antenna due to BLE: No antenna due to Other: No PSNULL retry exceeded count: 0 ucode high latency detected count: 0
+CWInterface.busy [B16@0:8] = 0
+CWInterface.busyUI [B16@0:8] = 0
+CWInterface.channel [@16@0:8] = 44
+CWInterface.hwSupportedWLANChannels [@16@0:8] = {(     <CWChannel: 0x7dd06dcc0> [channelNumber=1(6GHz), channelWidth={40MHz(+1)}, active],     <CWChannel: 0x7dd06d3b0> [channelNumber=1(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06d3c0> [channelNumber=2(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06d3d0> [channelNumber=3(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06d3e0> [channelNumber=4(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06d3f0> [channelNumber=5(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06d400> [channelNumber=6(2GHz), channelWidth={20MHz}, active],     <...
+CWInterface.interfaceCapabilities [Q16@0:8] = 1146882
+CWInterface.interfaceControlState [q16@0:8] = 4
+CWInterface.interfaceMode [q16@0:8] = 1
+CWInterface.interfaceName [@16@0:8] = en0
+CWInterface.interfaceState [@16@0:8] = 4
+CWInterface.isAWDLRealTimeModeInProgress [B16@0:8] = 0
+CWInterface.maxNSSSupportedForAP [q16@0:8] = 2
+CWInterface.maximumLinkSpeed [Q16@0:8] = 867
+CWInterface.networkInterfaceAvailable [B16@0:8] = 1
+CWInterface.noise [@16@0:8] = -94
+CWInterface.noiseMeasurement [q16@0:8] = -94
+CWInterface.numTXStreams [q16@0:8] = 0
+CWInterface.parentInterfaceName [@16@0:8] = nil
+CWInterface.phyMode [@16@0:8] = nil
+CWInterface.physicalLayerMode [Q16@0:8] = 32
+CWInterface.powerDebugInfo [@16@0:8] = {     "CACHED_ASSOCIATED_SLEEP_DURATION" = 41947988;     "CACHED_ASSOC_SCAN_COUNT" = 33;     "CACHED_ASSOC_SCAN_COUNT_2G" = 0;     "CACHED_ASSOC_SCAN_COUNT_5G" = 0;     "CACHED_ASSOC_SCAN_DURATION" = 3689000;     "CACHED_ASSOC_SCAN_DURATION_2G" = 0;     "CACHED_ASSOC_SCAN_DURATION_5G" = 0;     "CACHED_ASSOC_SCAN_OFF_2G_INFRA_CH_DUR_2G" = 0;     "CACHED_ASSOC_SCAN_OFF_5G_INFRA_CH_DUR_5G" = 0;     "CACHED_ASSOC_SCAN_OFF_CHANNEL_DURATION" = 0;     "CACHED_AWDL_AW_DUR" = 0;     "CACHED_AWDL_PSCANS_DUR" = 0;     "CACHED_AWDL_RX_DUR" = 0;     "CACHED_AWDL_TX_DUR" = 0;     "CACHED_BAND_TYPE" = 2;    ...
+CWInterface.powerRX [B16@0:8] = 0
+CWInterface.powerTX [B16@0:8] = 0
+CWInterface.roamHistory [@16@0:8] = nil
+CWInterface.rssi [@16@0:8] = -51
+CWInterface.rssiValue [q16@0:8] = -55
+CWInterface.stateInfo [@16@0:8] = nil
+CWInterface.supportedISMChannels [@16@0:8] = {(     <CWChannel: 0x7dd06f170> [channelNumber=1(6GHz), channelWidth={40MHz(+1)}, active],     <CWChannel: 0x7dd06e7d0> [channelNumber=1(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06e7c0> [channelNumber=2(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06e830> [channelNumber=3(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06e820> [channelNumber=4(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06e770> [channelNumber=5(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06e760> [channelNumber=6(2GHz), channelWidth={20MHz}, active],     <...
+CWInterface.supportedPhysicalLayerModes [Q16@0:8] = 126
+CWInterface.supportedWLANChannels [@16@0:8] = {(     <CWChannel: 0x7dd214610> [channelNumber=1(6GHz), channelWidth={40MHz(+1)}, active],     <CWChannel: 0x7dd06fc10> [channelNumber=1(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06fc20> [channelNumber=2(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06fc30> [channelNumber=3(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06fc40> [channelNumber=4(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06fc50> [channelNumber=5(2GHz), channelWidth={20MHz}, active],     <CWChannel: 0x7dd06fc60> [channelNumber=6(2GHz), channelWidth={20MHz}, active],     <...
+CWInterface.transmitRate [d16@0:8] = 866
+CWInterface.txRate [@16@0:8] = 585
+CWInterface.virtualInterfaceRole [@16@0:8] = 0
+CWInterface.wlanChannel [@16@0:8] = <CWChannel: 0x7dd2150b0> [channelNumber=44(5GHz), channelWidth={80MHz}]
+--- CWChannel
+CWChannel.channelBand [q16@0:8] = 2
+CWChannel.channelNumber [q16@0:8] = 44
+CWChannel.channelProperties [Q16@0:8] = 1056
+CWChannel.channelWidth [q16@0:8] = 3
+CWChannel.info [@16@0:8] = {     CHANNEL = 44;     "CHANNEL_FLAGS" = 1040; }

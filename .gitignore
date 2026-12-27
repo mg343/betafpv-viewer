@@ -5,9 +5,8 @@ __pycache__/
 .DS_Store
 # betaflight sources, just link upstream
 vtx/src/
-# compiled rf tools
-rf/wifisense
-rf/cwf
-rf/cwf2
-rf/cwfget
-rf/dump
+# compiled rf tools (rf/build.sh)
+rf/bin/
+# big raw rf logs
+rf/*_scantest.csv
+rf/iorep_list.txt

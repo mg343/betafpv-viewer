@@ -81,6 +81,28 @@ need something that receives 5.8GHz analog FM and turns it into frames. options,
 - SDR: HackRF / Pluto can see 5.8G. analog fpv is just FM video so it can be demodulated in software. see the [pysdr](https://pysdr.org) fpv chapter, SigDigger for looking at it
 - [C5VRX](https://github.com/Twotoz/C5VRX) demodulates analog fpv on an ESP32-C5 (wifi chip!). cool bc its basically a wifi radio doing it. got me wondering about the laptop's own wifi (next section)
 
+## can the laptop's own wifi see the vtx? (`rf/`, in progress)
+laptop wifi = broadcom BCM4388. it cant demodulate anything: macos gives no IQ / spectral scan / CSI, and nexmon doesnt support the 4388. but a 25mW FM carrier sitting in a wifi channel should still show up as noise / busy time / rate drops. plan:
+- park the vtx on A7 = 5745 = wifi ch149 (phone hotspot on ch149 so the laptop is associated right there)
+- key it on/off w/ `vtx/keyer.py onoff A7` (pit mode, 10s on / 10s off)
+- log wifi metrics at the same time, line up w/ the keyer csv timestamps
+
+tools (`rf/build.sh` builds into `rf/bin/`, objc bc swiftc was broken here):
+- `wifisense.m`: CoreWLAN poller. `poll hz secs out.csv` logs rssi, noise, snr, txRate, txPower, channel ~10Hz. also `scan` / `scanch` (scan only some channels), `probe` (calls harmless getters), `methods`
+- `iorep.m`: reads the wlan driver's IOReport channels, no root needed. 1338 channels listed, 195 w/ CCA in the name (per-channel "Channel CCA", interface avg CCA, ...). CCA = how busy the radio thinks the channel is, prob the best bet
+- `cwf*.m`, `dump.m`, `lqmprops.m`, `sp.m`: little one-offs for poking the private CoreWiFi classes. dumps in `methods.txt`, `cwf_methods.txt`, `probe.txt`
+
+baseline (`rf/baseline_poll.csv`, 600 samples / 60s @ 10Hz, ch44 80MHz, vtx not keyed):
+
+| | min | max | mean | std |
+|---|---|---|---|---|
+| rssi [dBm] | -55 | -44 | -50.7 | 1.83 |
+| noise [dBm] | -95 | -94 | -94.7 | 0.45 |
+| txRate [Mbps] | 585 | 866 | 684.7 | 83.5 |
+| getter call [ms] | 6.6 | 18.2 | 10.5 | 1.87 |
+
+noise only moves in 1dB steps and barely at all, so if the vtx shows up its prob in CCA / txRate not noise. results TBD
+
 ## log
 
 ### 12/26
@@ -88,3 +110,4 @@ need something that receives 5.8GHz analog FM and turns it into frames. options,
 - cli dump: `vcd_video_system = NTSC`, vtx R1 5658MHz, power idx 1 (25mW), `OSD: MAX7456 (30 x 13)`
 - msp probing: 0 unsolicited bytes, ~100 msg/s cap, best ~99 KB/s via DATAFLASH_READ. flash = blackbox logs only
 - vtx runtime control + keyer script. A7 (5745) overlaps wifi ch149
+- wifi sensing tools built (CoreWLAN poller + IOReport reader), 60s baseline on ch44. keyed vtx test on ch149 TBD
