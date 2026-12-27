@@ -113,6 +113,23 @@ others, ranked (for a mac, cheapest/easiest first):
 
 so the plan of record for actually seeing the feed: get an RTL8812BU dongle (T3U Plus or the buffalo), try kepyur in chrome, fpvDROID as backup. vtx stays on R1 5658 or wherever
 
+### check whats already in the house first
+survey 2 (`research/landscape.md`, `pcs.md`, `gadgets.md`, `routers_deep.md`): which household stuff already has an iq capable radio. in order:
+1. **usb wifi stick w/ RTL8812BU**: `0bda:b812`, TP-Link `2357:0138` / `012d` / `0115`. check on the mac w/ `ioreg -p IOUSB -l | grep -i -E "idVendor|idProduct|USB Product"`. then:
+   - fpvDROID desktop (macos/win/linux desktop PR merged 12/26, 5-8 ms line to screen on an M1 Pro)
+   - [FPV_Snowcatcher](https://github.com/Astro-Pete/fpv-snowcatcher) (apple silicon, ~30 ms glass to glass on an M4 Pro, mp4 recording)
+   - kepyur webusb in chrome
+2. **AMD laptop / mini pc w/ a MediaTek card**: MT7922 (RZ616, `14c3:0616`) or MT7921 (RZ608, `14c3:7961`). boot an ubuntu live usb (secure boot off) + [waybeam-sdr](https://github.com/snokvist/waybeam-sdr) `mediatek/` module + [wsdr-studio](https://github.com/snokvist/wsdr-studio), or [corki1337/wifi-fpv](https://github.com/corki1337/wifi-fpv) (~22 ms on the laptop). fragile, single author, register tables may not match another card
+3. **Steam Deck LCD** (RTL8822CE): received analog fpv (line lock at 5810/5850 MHz, 20 MS/s) per waybeam FINDINGS 12/24, but the pcie bring-up code isnt published. **ROG Ally** (MT7922) = same as #2
+4. **routers**:
+   - OpenWrt One (MT7981): 40 MS/s, but tuning is gated to ch36/44 by a shell script + regdomain. bypass (country=US + add ch149/157) is untested
+   - Gemtek W1700K (MT7996): tunes 4.6-7.5 GHz, covers the whole vtx range. ISP box, serial console needed to install
+5. **MT7921AU usb dongle** + BirriaSDR on macos: raw IQ only, no mac video app yet
+
+dead: phone + mac built-in wifi, intel / qualcomm / most realtek laptop cards (realtek pcie = snapshots only), tv boxes / fire tv (sdio bus too slow, ~3-6 MS/s, or locked down)
+
+the landscape doc calls the on-drone plan (`camcap/`) not viable, but thats vs full video. its grayscale low-res (128x96) by design, still valid as its own thing
+
 ## can the laptop's own wifi see the vtx? (`rf/`)
 laptop wifi = broadcom BCM4388. it cant demodulate anything: macos gives no IQ / spectral scan / CSI, and nexmon doesnt support the 4388. but a 25mW FM carrier sitting in a wifi channel should still show up as noise / busy time / rate drops. plan:
 - park the vtx on A7 = 5745 = wifi ch149 (phone hotspot on ch149 so the laptop is associated right there)
@@ -195,3 +212,4 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - elrs rx wifi up: laptop on the rx's ap, web ui at 10.0.0.1. rx runs elrs 3.5.6 on an ESP8285 (not 3.4.3). airport serial option = possible M4 pipe
 - camcap design (cam pad -> TX1 adc capture), local bf build ok, nothing flashed yet. mcu is really STM32G473CEU6
 - survey of commodity radios for 5.8G FM (research/). RTL8812BU dongle + kepyur/fpvDROID = ready made mac path (1 mac success report, 1 failure). RTL8812AU doesnt work. nothing bought yet
+- survey 2: whats already in the house w/ an iq capable radio (rtl8812bu sticks, amd laptops w/ mt7921/7922, steam deck lcd, openwrt one / w1700k). nothing tested
