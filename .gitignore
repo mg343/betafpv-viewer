@@ -1,0 +1,13 @@
+scripts/
+*.bin
+__pycache__/
+*.pyc
+.DS_Store
+# betaflight sources, just link upstream
+vtx/src/
+# compiled rf tools
+rf/wifisense
+rf/cwf
+rf/cwf2
+rf/cwfget
+rf/dump
