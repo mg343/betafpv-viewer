@@ -70,7 +70,7 @@ L LOWRACE   5362 5399 5436 5473 5510 5547 5584 5621
 power idx: 1=25mW 2=100 3=200 4=400 5=PIT
 ```
 - current: R1 5658MHz, 25mW, NTSC
-- VTX_CONFIG says ready=1 even w/ just usb plugged in. so smartaudio is answering -> vtx might be getting usb power?? TBD, check w/ battery in vs out
+- VTX_CONFIG says ready=1 even w/ just usb plugged in. so smartaudio is answering -> vtx might be getting usb power?? -> **yes**, vtx runs off usb 5V alone. ch132 was 98% busy (CCA, see wifi test) before a battery was ever plugged in
 - A7 = 5745 = same center as wifi ch149, thats the one to key for the wifi test below
 
 ## so how do you actually get the video on a laptop
@@ -81,7 +81,7 @@ need something that receives 5.8GHz analog FM and turns it into frames. options,
 - SDR: HackRF / Pluto can see 5.8G. analog fpv is just FM video so it can be demodulated in software. see the [pysdr](https://pysdr.org) fpv chapter, SigDigger for looking at it
 - [C5VRX](https://github.com/Twotoz/C5VRX) demodulates analog fpv on an ESP32-C5 (wifi chip!). cool bc its basically a wifi radio doing it. got me wondering about the laptop's own wifi (next section)
 
-## can the laptop's own wifi see the vtx? (`rf/`, in progress)
+## can the laptop's own wifi see the vtx? (`rf/`)
 laptop wifi = broadcom BCM4388. it cant demodulate anything: macos gives no IQ / spectral scan / CSI, and nexmon doesnt support the 4388. but a 25mW FM carrier sitting in a wifi channel should still show up as noise / busy time / rate drops. plan:
 - park the vtx on A7 = 5745 = wifi ch149 (phone hotspot on ch149 so the laptop is associated right there)
 - key it on/off w/ `vtx/keyer.py onoff A7` (pit mode, 10s on / 10s off)
@@ -106,6 +106,42 @@ iorep also has per-channel **state histograms**: "Channel CCA State N" (residenc
 
 noise only moves in 1dB steps and barely at all, so if the vtx shows up its prob in CCA / txRate not noise. results TBD
 
+### result: it works (detection only)
+the laptop's BCM4388 can see the vtx, no extra hw, no sudo. signal = per-channel CCA % from IOReport ("Channel CCA N"), which only refreshes when the radio scans that channel. `rf/vtxsense.m` does targeted scans of 132,136,140,149 every 10.5s (about half come back "Resource busy", so fresh numbers ~every 20s) + logs CCA/noise + link stuff at 5Hz. `rf/correlate.py` lines it up w/ the keyer csv. data in `rf/data/`.
+
+test1, pit mode on/off (30s/30s, 5 cycles): **dead end**. vtx never actually went into pit, `pit_readback=0` every time, PIT cmds never confirmed (3.18s timeout). smartaudio on this vtx just doesnt take runtime pit. so it was transmitting the whole time and ch132 CCA sat at 98% throughout
+
+test2, freq hop R1 5658 <-> A7 5745, 40s dwell, 3 cycles (`keyer.py hop R1,A7`):
+
+| vtx on | ch132 (5660) CCA % | ch149 (5745) CCA % | ch136 / ch140 |
+|---|---|---|---|
+| R1 5658 | 98 (n=6, std 0) | 0-5 (mean 0.8) | 0 / 0 |
+| A7 5745 | 0 (n=6) | 100 (mean 83, the one 0 was a stale first scan right after the hop) | 0 / 0 |
+
+```
+python3 rf/correlate.py rf/data/test2_sense.csv rf/data/test2_events.csv by_freq
+Channel_CCA_132   hop@5658 n=6 98.00±0.00    hop@5745 n=6 0.00±0.00
+Channel_CCA_149   hop@5658 n=6 0.83±2.04     hop@5745 n=6 83.33±40.82
+```
+- 6/6 hops tracked, ch136/140 stayed ~0 so its not just general busyness
+- so the wifi chip is basically an energy detector at 5.8G. tells you which channel the vtx is on + that its on. cant demodulate, no video out of this
+- `rf/sniff.sh`: monitor mode capture on a channel (needs sudo, drops wifi while it runs). an analog vtx sends no 802.11 frames so theres not much to catch, havent run it
+
+## battery + elrs rx notes
+- battery plugged in partway thru test2: 1S 3.85V, fine
+- w/ battery: RX rate 0, arming flags RXLOSS CLI (pocket radio was off, so expected)
+- onboard rx = ESP8285 + SX1280, elrs target "BETAFPV 2.4GHz AIO RX", stock fw 3.4.3. looks unpowered on usb only
+- elrs has an MSP2WIFI bridge (esp8285 wifi -> msp), ceiling ~40-180 kB/s. elrs 4.2.0-RC1 PR #3815 keeps the link up while wifi is on
+- none of that helps on its own bc the fc still never has pixels
+
+## plan (if i want frames w/o buying a receiver)
+everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
+- M1: grab the raw adc waveform, see sync pulses over usb
+- M2: build low-res frames, send over usb (~99 KB/s cap, so tiny gray frames, few fps)
+- M3: record frames to the 16MB flash during flight, pull them off after
+- M4: live thumbnail over elrs telemetry
+- M5: esp8285 wifi (MSP2WIFI style) for more bandwidth
+
 ## log
 
 ### 12/26
@@ -114,3 +150,6 @@ noise only moves in 1dB steps and barely at all, so if the vtx shows up its prob
 - msp probing: 0 unsolicited bytes, ~100 msg/s cap, best ~99 KB/s via DATAFLASH_READ. flash = blackbox logs only
 - vtx runtime control + keyer script. A7 (5745) overlaps wifi ch149
 - wifi sensing tools built (CoreWLAN poller + IOReport reader), 60s baseline on ch44. keyed vtx test on ch149 TBD
+- keyed vtx tests: pit mode doesnt work on this vtx (test1). freq hop R1<->A7 (test2) shows up clearly in per-channel CCA: ch132 98% / ch149 0-5% at 5658, ch132 0% / ch149 100% at 5745, 6/6 hops. laptop wifi = vtx detector
+- vtx is powered by usb 5V (was the ready=1 TBD). battery 1S 3.85V ok, rx shows RXLOSS w/ radio off
+- elrs rx notes + plan, all routes need a bodge wire to an stm32 adc pin

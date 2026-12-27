@@ -8,3 +8,4 @@ $CC -framework IOKit -lIOReport iorep.m -o bin/iorep
 # small one-off explorers for the private CoreWiFi / CoreWLAN classes
 for f in cwf dump cwfget; do $CC -framework CoreWLAN $f.m -o bin/$f; done
 for f in cwf2 lqmprops sp cwfscan; do $CC $f.m -o bin/$f; done
+$CC -framework CoreWLAN -lIOReport vtxsense.m -o bin/vtxsense

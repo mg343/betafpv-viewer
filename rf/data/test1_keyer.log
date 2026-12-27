@@ -1,0 +1,13 @@
+start: dev_type=3(SMARTAUDIO) ready=1 band=5 ch=1 freq=5658 power_idx=1 pit=0 low_power_disarm=OFF pit_mode_freq=0 table(avail=1 bands=6 ch=8 pwr=5)
+1798337490.704 ON     freq=5658 pwr=1 pit=0 ready=1 ok=True
+1798337520.706 PIT    freq=5658 pwr=1 pit=0 ready=1 ok=False
+1798337550.707 ON     freq=5658 pwr=1 pit=0 ready=1 ok=True
+1798337580.709 PIT    freq=5658 pwr=1 pit=0 ready=1 ok=False
+1798337610.711 ON     freq=5658 pwr=1 pit=0 ready=1 ok=True
+1798337640.714 PIT    freq=5658 pwr=1 pit=0 ready=1 ok=False
+1798337670.720 ON     freq=5658 pwr=1 pit=0 ready=1 ok=True
+1798337700.722 PIT    freq=5658 pwr=1 pit=0 ready=1 ok=False
+1798337730.724 ON     freq=5658 pwr=1 pit=0 ready=1 ok=True
+1798337760.725 PIT    freq=5658 pwr=1 pit=0 ready=1 ok=False
+1798337790.728 RESTORE freq=5658 pwr=1 pit=0 ready=1 ok=True
+log: test1/events.csv
