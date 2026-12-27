@@ -30,7 +30,7 @@ the stm32 just writes osd characters to the max7456 over spi. it never digitizes
 scripts in `msp/`, all read only. `msp.py` is a tiny v1/v2 client, the rest import it. outputs next to each script (`*_out.txt`).
 
 - `idle.py`: fc sends **0 bytes** in 15s unless asked. nothing streams on its own
-- `query.py`: pokes ~50 msp cmds. useful ones:
+- `query.py`: pokes ~45 msp cmds. useful ones:
   - VTX_CONFIG: devtype=3 (smartaudio) band=5 ch=1 (R1) freq=5658 power=1 ready=1
   - OSD_CONFIG video_system=2 (NTSC), OSD_CANVAS 30x13
   - OSD_CHAR_READ (86), CAMERA_CONTROL (98), DISPLAYPORT (182) -> unsupported (`!` reply) in this build
@@ -51,7 +51,7 @@ so best case ~99 KB/s out of the fc. for comparison:
 
 - `flashscan.py`: dumped the used flash (14.28MB of 16.78MB) at 98.7 KB/s, 145s
   - 18 blackbox logs (`H Product:Blackbox flight data recorder ...`), looptime 312
-  - entropy 5.74 bits/byte, 0 JPEG/PNG/RIFF/GIF signatures. 10 "h264 nal" hits but thats 5 bytes, chance in 14MB
+  - entropy 5.74 bits/byte, 0 JPEG/PNG/RIFF/GIF signatures. 10 "h264 nal" (`00 00 00 01 67`) hits, prob just blackbox data w/ lots of zero bytes, no sps/frames around them checked yet
   - no images stored anywhere. dump itself is gitignored (`*.bin`)
 
 ## vtx control (`vtx/`)
@@ -90,6 +90,7 @@ laptop wifi = broadcom BCM4388. it cant demodulate anything: macos gives no IQ /
 tools (`rf/build.sh` builds into `rf/bin/`, objc bc swiftc was broken here):
 - `wifisense.m`: CoreWLAN poller. `poll hz secs out.csv` logs rssi, noise, snr, txRate, txPower, channel ~10Hz. also `scan` / `scanch` (scan only some channels), `probe` (calls harmless getters), `methods`
 - `iorep.m`: reads the wlan driver's IOReport channels, no root needed. 1338 channels listed, 195 w/ CCA in the name (per-channel "Channel CCA", interface avg CCA, ...). CCA = how busy the radio thinks the channel is, prob the best bet
+- `cwfscan.m`: uncached scan through private CoreWiFi `performScanWithParameters:` w/ a channel list + dwell time, eg `cwfscan 149 100 5`
 - `cwf*.m`, `dump.m`, `lqmprops.m`, `sp.m`: little one-offs for poking the private CoreWiFi classes. dumps in `methods.txt`, `cwf_methods.txt`, `probe.txt`
 
 baseline (`rf/baseline_poll.csv`, 600 samples / 60s @ 10Hz, ch44 80MHz, vtx not keyed):
@@ -100,6 +101,8 @@ baseline (`rf/baseline_poll.csv`, 600 samples / 60s @ 10Hz, ch44 80MHz, vtx not 
 | noise [dBm] | -95 | -94 | -94.7 | 0.45 |
 | txRate [Mbps] | 585 | 866 | 684.7 | 83.5 |
 | getter call [ms] | 6.6 | 18.2 | 10.5 | 1.87 |
+
+iorep also has per-channel **state histograms**: "Channel CCA State N" (residency in 0-25/25-50/50-75/75-100% busy bins) and "Channel Noise State N" (NF bins from <-90 up to >-69 dBm) for channels the radio has visited, eg 1, 3, 132, 136, 149. these are cumulative so diffing two samples gives busy/noise time over that window, w/ no root
 
 noise only moves in 1dB steps and barely at all, so if the vtx shows up its prob in CCA / txRate not noise. results TBD
 
