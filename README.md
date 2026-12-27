@@ -113,6 +113,15 @@ others, ranked (for a mac, cheapest/easiest first):
 
 so the plan of record for actually seeing the feed: get an RTL8812BU dongle (T3U Plus or the buffalo), try kepyur in chrome, fpvDROID as backup. vtx stays on R1 5658 or wherever
 
+### mac built-in wifi = dead end for iq (`research/mac_bcm4388.md`)
+- this mac = M4 Pro, wifi = Broadcom BCM4388 (module "mriya", fw image `tokara.trx`)
+- the raw adc capture engine **is** in the firmware: strings `sample_collect_buf_sz`, `phy_rxiqest_sweep`, `rxiqen`, `enable_ppkt_rxiq`, and nvram has `enable_ppkt_rxiq=1`. same engine the pi 5 BCM43455 sdr hack uses
+- but its unreachable, 2 separate reasons:
+  1. firmware is signed: `tokara.sig` = detached ECDSA-P256 sig + SHA-256 manifest. the 2026 linux brcmfmac patch is literally "Load signed PCIe firmware images". so no loading patched firmware like on the pi (43455 isnt signed, just crc32)
+  2. macos has no host path to the `sample_collect` iovar. no `wl`/`nexutil`, and CoreWLAN / CoreWiFi / Apple80211 have no generic iovar or sample opcode. unprivileged ceiling = the CCA/noise/rssi scalars `rf/vtxsense.m` already reads
+- nexmon does 4339/43455/4358/4366, not 4387/4388. asahi doesnt support M4
+- so: mac wifi = coarse channel energy sensor (vtx detection, already shown), never an iq/video source. receiver has to be external (RTL8812BU dongle / an MT7921-7922 card in the house / an sdr)
+
 ### check whats already in the house first
 survey 2 (`research/landscape.md`, `pcs.md`, `gadgets.md`, `routers_deep.md`): which household stuff already has an iq capable radio. in order:
 1. **usb wifi stick w/ RTL8812BU**: `0bda:b812`, TP-Link `2357:0138` / `012d` / `0115`. check on the mac w/ `ioreg -p IOUSB -l | grep -i -E "idVendor|idProduct|USB Product"`. then:
@@ -213,3 +222,4 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - camcap design (cam pad -> TX1 adc capture), local bf build ok, nothing flashed yet. mcu is really STM32G473CEU6
 - survey of commodity radios for 5.8G FM (research/). RTL8812BU dongle + kepyur/fpvDROID = ready made mac path (1 mac success report, 1 failure). RTL8812AU doesnt work. nothing bought yet
 - survey 2: whats already in the house w/ an iq capable radio (rtl8812bu sticks, amd laptops w/ mt7921/7922, steam deck lcd, openwrt one / w1700k). nothing tested
+- mac built-in wifi (BCM4388) cant be an iq source: capture engine is in the fw but fw is signed + no iovar path on macos. detection only
