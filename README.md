@@ -73,6 +73,14 @@ power idx: 1=25mW 2=100 3=200 4=400 5=PIT
 - VTX_CONFIG says ready=1 even w/ just usb plugged in. so smartaudio is answering -> vtx might be getting usb power?? TBD, check w/ battery in vs out
 - A7 = 5745 = same center as wifi ch149, thats the one to key for the wifi test below
 
+## so how do you actually get the video on a laptop
+need something that receives 5.8GHz analog FM and turns it into frames. options, cheapest first:
+- **UVC 5.8GHz receiver** (Eachine ROTG01 / ROTG02, Skydroid etc), ~$15-30. plugs into usb, shows up as a normal webcam -> opencv `VideoCapture(0)` works. tune it to the vtx channel (R1 5658 here). prob the easiest
+- fpv goggles w/ AV out -> composite-to-usb (UVC) capture dongle
+- tap the camera CVBS wire on the board straight into a composite->usb grabber (no rf at all, but now theres a wire on a whoop)
+- SDR: HackRF / Pluto can see 5.8G. analog fpv is just FM video so it can be demodulated in software. see the [pysdr](https://pysdr.org) fpv chapter, SigDigger for looking at it
+- [C5VRX](https://github.com/Twotoz/C5VRX) demodulates analog fpv on an ESP32-C5 (wifi chip!). cool bc its basically a wifi radio doing it. got me wondering about the laptop's own wifi (next section)
+
 ## log
 
 ### 12/26
