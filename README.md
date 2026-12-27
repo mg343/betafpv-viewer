@@ -1,8 +1,14 @@
 # betafpv_viewer
 
-can i get the camera feed off a betafpv air65 II (tiny whoop) w/ just a laptop + usb cable? not interested in flying fpv, just want the video on a computer.
+getting the camera feed off a betafpv air65 II (tiny whoop) onto a computer, and onto an android phone in a headset. not flying fpv, just want the video.
 
-short answer so far: no, not over usb. notes below.
+where its at (12/27):
+- the video only exists as analog FM at 5.8 GHz (R1, 5658 MHz). usb is serial only and the fc never has the pixels, so usb alone cant do it
+- way in = a cheap usb wifi dongle used as an sdr. TP-Link Archer T4U V3 (RTL8812BU) gives raw iq, software demods it to ntsc. bought, on the way
+- receive software staged + tested on synthetic signal in `rx/`, start w/ `rx/BRINGUP.md`. own decoder `rx/fmvideo.py`: 0.995 corr on a synthetic fm ntsc signal
+- headset: android phone running fpvDROID goggles mode in a printed universal phone goggle (`goggles/`)
+- the mac's own wifi can detect the vtx (`rf/`) but cant give iq
+- backup w/ no rf at all: bodge wire cam -> stm32 adc (`camcap/`). designed, nothing flashed
 
 ## hardware
 - drone: betafpv air65 II, board = BetaFPV Matrix 1S 5IN1 II AIO
@@ -73,7 +79,7 @@ power idx: 1=25mW 2=100 3=200 4=400 5=PIT
 - VTX_CONFIG says ready=1 even w/ just usb plugged in. so smartaudio is answering -> vtx might be getting usb power?? -> **yes**, vtx runs off usb 5V alone. ch132 was 98% busy (CCA, see wifi test) before a battery was ever plugged in
 - A7 = 5745 = same center as wifi ch149, thats the one to key for the wifi test below
 
-## so how do you actually get the video on a laptop
+## ways to get the video onto a computer
 need something that receives 5.8GHz analog FM and turns it into frames. options, cheapest first:
 - **UVC 5.8GHz receiver** (Eachine ROTG01 / ROTG02, Skydroid etc), ~$15-30. plugs into usb, shows up as a normal webcam -> opencv `VideoCapture(0)` works. tune it to the vtx channel (R1 5658 here). prob the easiest
 - fpv goggles w/ AV out -> composite-to-usb (UVC) capture dongle
@@ -82,7 +88,7 @@ need something that receives 5.8GHz analog FM and turns it into frames. options,
 - [C5VRX](https://github.com/Twotoz/C5VRX) demodulates analog fpv on an ESP32-C5 (wifi chip!). cool bc its basically a wifi radio doing it. got me wondering about the laptop's own wifi (next section)
 
 ## receiving the vtx with commodity radios
-survey of what ordinary radios can pick up 5.8G analog FM. full notes w/ sources in `research/` (`wifi_iq.md`, `routers.md`, `household.md`, `analog_rf.md`, `lateral_ideas.md`). **nothing bought or tested yet**, all web/repo research.
+survey of what ordinary radios can pick up 5.8G analog FM. full notes w/ sources in `research/` (`wifi_iq.md`, `routers.md`, `household.md`, `analog_rf.md`, `lateral_ideas.md`). web/repo research from 12/26 (dongle since bought, see receiver section).
 
 big one: **RTL8812BU usb wifi dongles expose raw IQ** through a baseband logic-analyser (LA) tap, via [snokvist/waybeam-sdr](https://github.com/snokvist/wifi-sdr) (was wifi-sdr) + [OpenIPC/devourer](https://github.com/OpenIPC/devourer). 40 MS/s continuous on usb 3, 12bit, 2 antennas, ~5362-5945 MHz
 - dongles: TP-Link Archer T3U / T3U Plus (`2357:0138`) / T4U v3 (`2357:0115`), BUFFALO WI-U3-866DHP (`0411:03d0`), generic AC1200 `0bda:b812`. ~$15-30
@@ -111,7 +117,7 @@ others, ranked (for a mac, cheapest/easiest first):
 | - | ESP32-C5 [C5VRX](https://github.com/Twotoz/C5VRX) | on chip demod -> CVBS out | via grabber | low (~$7 board) | not household but easy |
 | - | mac built-in wifi, phones, TVs, intel/nexmon CSI | nothing usable | | | dead ends (CSI only on decoded frames, no IQ) |
 
-so the plan of record for actually seeing the feed: get an RTL8812BU dongle (T3U Plus or the buffalo), try kepyur in chrome, fpvDROID as backup. vtx stays on R1 5658 or wherever
+plan of record: RTL8812BU dongle (went w/ the T4U V3), see the receiver section below
 
 ### mac built-in wifi = dead end for iq (`research/mac_bcm4388.md`)
 - this mac = M4 Pro, wifi = Broadcom BCM4388 (module "mriya", fw image `tokara.trx`)
@@ -139,7 +145,7 @@ dead: phone + mac built-in wifi, intel / qualcomm / most realtek laptop cards (r
 
 the landscape doc calls the on-drone plan (`camcap/`) not viable, but thats vs full video. its grayscale low-res (128x96) by design, still valid as its own thing
 
-## can the laptop's own wifi see the vtx? (`rf/`)
+## laptop's own wifi as a vtx detector (`rf/`)
 laptop wifi = broadcom BCM4388. it cant demodulate anything: macos gives no IQ / spectral scan / CSI, and nexmon doesnt support the 4388. but a 25mW FM carrier sitting in a wifi channel should still show up as noise / busy time / rate drops. plan:
 - park the vtx on A7 = 5745 = wifi ch149 (phone hotspot on ch149 so the laptop is associated right there)
 - key it on/off w/ `vtx/keyer.py onoff A7` (pit mode, 10s on / 10s off)
@@ -197,7 +203,7 @@ Channel_CCA_149   hop@5658 n=6 0.83±2.04     hop@5745 n=6 83.33±40.82
 - elrs has an MSP2WIFI bridge (esp8285 wifi -> msp), ceiling ~40-180 kB/s. elrs 4.2.0-RC1 PR #3815 keeps the link up while wifi is on
 - none of that helps on its own bc the fc still never has pixels
 
-## plan (if i want frames w/o buying a receiver)
+## on-drone capture, no receiver (`camcap/`, backup)
 everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - M1: grab the raw adc waveform, see sync pulses over usb
 - M2: build low-res frames, send over usb (~99 KB/s cap, so tiny gray frames, few fps)
@@ -207,6 +213,20 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 
 -> worked out in **`camcap/DESIGN.md`**: CAM pad -> 100 ohm -> TX1 pad (PA9 = ADC5_IN2, fast, unused by bf) w/ TIM20, sync from the adc analog watchdog. fallback RGB-LED pad PB2 (ADC2_IN12, slow). 10bit @ 2.5-3.2 MSPS, 2 line avg kills chroma. 128x96 = 12 KB of ~37.9 KB free ram. ~8 fps on stock usb (512B / 5ms), ~60 fps w/ a vcp patch (~0.8 MB/s). bf builds clean at e92c10887 (`make CONFIG=BETAFPVG473_V2`, ~110 KB flash free). its own milestones there (M0 dc check .. M4 esp). **nothing flashed yet**
 - `camcap/viewer.py` decodes the raw field into an image; synthetic self-test passes (0.90 corr), ready for real samples once the wire + M1 firmware exist. pulls the field over MSP2 (CAMCAP_START/READ/STOP, ids 0x3100-0x3103), finds the h-sync edges, rebuilds 128x96 gray. `python3 camcap/viewer.py test` = no hardware: 240 sync edges, corr 0.900, source vs decoded in `camcap/test_source.png` / `camcap/test_decoded.png`
+
+## receiver (`rx/`)
+- dongle bought: TP-Link Archer T4U V3 (RTL8812BU) + a usb-c to usb-a (usb 3) adapter for the mac
+- 2357:0115 (T4U v3) is already in the supported id lists of snowcatcher, fpvDROID and kepyur, no patching
+- plan: FPV_Snowcatcher first (built from source, `record` dumps 40 MS/s cs16 iq), fpvDROID desktop / kepyur in chrome as backups. recorded iq also goes thru our own decoder `rx/fmvideo.py`
+- `rx/check_dongle.sh`: right chip? usb 3?
+- bring-up steps + what works so far in **`rx/BRINGUP.md`**. third party code cloned into `rx/vendor/` (gitignored, link upstream)
+- own decoder synthetic test (`python3 rx/fmvideo.py test`): 20 MS/s 15 dB snr corr 0.9947, 40 MS/s cs16 file 0.9958, 9 dB snr 0.9889. ~1335 h-syncs, 99.6% regular spacing. no real rf through it yet
+
+## goggles
+- parametric "universal" phone fpv goggle in openscad (`goggles/phone_fpv_goggle.scad`), phone size / ipd / lens params up top
+- 3 sliding jaws locked by m3 thumbscrews into captive nuts, so any phone ~62-86 x 138-172 mm fits. hood bolts on, 34 mm / 45 mm cardboard lenses, 42 mm lens to screen, 63 mm apart (fpvDROID sliders line the image up)
+- renders clean in openscad, all 4 presets + both travel ends pass interference checks. plate + hood are 204x111 mm so needs a 220 mm bed. not printed yet
+- notes, print settings, bom, stls + renders in **`goggles/NOTES.md`**
 
 ## log
 
@@ -225,3 +245,9 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - survey 2: whats already in the house w/ an iq capable radio (rtl8812bu sticks, amd laptops w/ mt7921/7922, steam deck lcd, openwrt one / w1700k). nothing tested
 - mac built-in wifi (BCM4388) cant be an iq source: capture engine is in the fw but fw is signed + no iovar path on macos. detection only
 - camcap/viewer.py (mac side decoder) + synthetic self-test: 240 sync edges, 0.90 corr. no real samples yet (needs the wire + M1 fw)
+
+### 12/27
+- looked again at whether the mac's own BCM4388 can give raw iq: no public path. fw is signed + theres no host path to the capture engine on macos. https://github.com/Ro0t-set/bcm4388-wifi-notes hit the same wall
+- so picked the RTL8812BU dongle route, bought the T4U V3 + usb-c adapter
+- staged receiver software in `rx/` (vendor clones ignored) + own fm demod decoder. fmvideo synthetic test corr 0.995
+- parametric universal phone goggle in openscad (`goggles/`), stls for 4 presets + hood rendered, not printed yet

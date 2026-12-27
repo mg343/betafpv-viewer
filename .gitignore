@@ -14,3 +14,38 @@ rf/iorep_list.txt
 camcap/bf/
 *.hex
 *.elf
+# receiver: vendored third-party clones (nested .git) + their build output
+rx/vendor/
+target/
+build/
+*.dmg
+*.apk
+*.app/
+*.pkg
+*.zip
+*.tar.gz
+*.o
+*.a
+*.so
+*.dylib
+# raw iq / sdr captures (huge)
+*.iq
+*.cs8
+*.cu8
+*.cs16
+*.cf32
+*.cfile
+*.sigmf-data
+*.wav
+*.raw
+*.pcap
+*.pcapng
+# rx: downloaded/cloned receiver projects + big binaries + iq captures
+rx/vendor/
+*.dmg
+*.apk
+*.cs16
+*.cf32
+*.pk48
+rx/captures/
+rx/frame*.png
