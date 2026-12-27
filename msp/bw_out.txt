@@ -1,0 +1,14 @@
+STATUS_EX tail hex 001d04001000003c00040300
+ATTITUDE: 99.9 req/s, 1199 B/s
+OSD_CONFIG: 99.9 req/s, 24473 B/s
+OSD_CONFIG pipelined x5: 100 resp/s, 24435 B/s
+OSD_CONFIG pipelined x20: 97 resp/s, 23643 B/s
+DATAFLASH_READ req 128: ok=True got payload 135 (addr+data=131)
+DATAFLASH_READ req 256: ok=True got payload 263 (addr+data=259)
+DATAFLASH_READ req 512: ok=True got payload 519 (addr+data=515)
+DATAFLASH_READ req 1024: ok=True got payload 1031 (addr+data=1027)
+DATAFLASH_READ req 2048: ok=True got payload 2055 (addr+data=2051)
+DATAFLASH_READ req 4096: ok=True got payload 4103 (addr+data=4099)
+DATAFLASH_READ serial loop: 18.7 req/s, 76910 B/s
+DATAFLASH_READ pipelined x10: 98960 B/s (792 kbit/s)
+flash head: b'\x00\x00\x00\x00\x00\x02\x00H Product:Blackbox flight data recorder by Nicholas Sherlock\nH Data version:2\nH Field I name:loopIteration,time,axisP[0],axisP[1],axisP[2],axisI[0],axisI[1],axisI[2],axisD[0],axisD[1],axisF[0],axisF[1],axisF[2],rcCommand[0],rcCommand[1],rcCommand[2],rcCommand[3],setpoint[0],setpoint[1],setpoi'

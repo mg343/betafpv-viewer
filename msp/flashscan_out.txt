@@ -1,0 +1,22 @@
+read 14282752 bytes in 144.7s = 98711 B/s
+blackbox log headers: 18 at offsets [0, 684032, 882688, 1019904, 1265664, 1861632, 1892352, 1949696, 2000896, 3518464, 3545088, 6270976, 6301696, 7462912, 7872512, 8235008, 9398272, 11186176]
+byte entropy 5.74 bits/byte; 0xFF fraction 0.002
+image/video magic counts (random chance expected small): {'JPEG': 0, 'PNG': 0, 'H264 NAL': 10, 'AVI/RIFF': 0, 'GIF': 0}
+   H Field I name:loopIteration,time,axisP[0],axisP[1],axisP[2],axisI[0],axisI[1],axisI[2],axisD[0],axisD[1],axisF[0],axisF[1],axisF[2],rcComma
+   H Firmware revision:Betaflight 2026.6.0-alpha (e92c10887) STM32G47X
+   H Board information:BEFH BETAFPVG473_V2
+   H Log start datetime:0000-01-01T00:00:00.000+00:00
+   H Craft name:AIR65 F
+   H looptime:312
+   H Field I name:loopIteration,time,axisP[0],axisP[1],axisP[2],axisI[0],axisI[1],axisI[2],axisD[0],axisD[1],axisF[0],axisF[1],axisF[2],rcComma
+   H Firmware revision:Betaflight 2026.6.0-alpha (e92c10887) STM32G47X
+   H Board information:BEFH BETAFPVG473_V2
+   H Log start datetime:0000-01-01T00:00:00.000+00:00
+   H Craft name:AIR65 F
+   H looptime:312
+   H Field I name:loopIteration,time,axisP[0],axisP[1],axisP[2],axisI[0],axisI[1],axisI[2],axisD[0],axisD[1],axisF[0],axisF[1],axisF[2],rcComma
+   H Firmware revision:Betaflight 2026.6.0-alpha (e92c10887) STM32G47X
+   H Board information:BEFH BETAFPVG473_V2
+   H Log start datetime:0000-01-01T00:00:00.000+00:00
+   H Craft name:AIR65 F
+   H looptime:312
