@@ -81,6 +81,38 @@ need something that receives 5.8GHz analog FM and turns it into frames. options,
 - SDR: HackRF / Pluto can see 5.8G. analog fpv is just FM video so it can be demodulated in software. see the [pysdr](https://pysdr.org) fpv chapter, SigDigger for looking at it
 - [C5VRX](https://github.com/Twotoz/C5VRX) demodulates analog fpv on an ESP32-C5 (wifi chip!). cool bc its basically a wifi radio doing it. got me wondering about the laptop's own wifi (next section)
 
+## receiving the vtx with commodity radios
+survey of what ordinary radios can pick up 5.8G analog FM. full notes w/ sources in `research/` (`wifi_iq.md`, `routers.md`, `household.md`, `analog_rf.md`, `lateral_ideas.md`). **nothing bought or tested yet**, all web/repo research.
+
+big one: **RTL8812BU usb wifi dongles expose raw IQ** through a baseband logic-analyser (LA) tap, via [snokvist/waybeam-sdr](https://github.com/snokvist/wifi-sdr) (was wifi-sdr) + [OpenIPC/devourer](https://github.com/OpenIPC/devourer). 40 MS/s continuous on usb 3, 12bit, 2 antennas, ~5362-5945 MHz
+- dongles: TP-Link Archer T3U / T3U Plus (`2357:0138`) / T4U v3 (`2357:0115`), BUFFALO WI-U3-866DHP (`0411:03d0`), generic AC1200 `0bda:b812`. ~$15-30
+- decoders that do analog NTSC/PAL **in colour**, 720x484:
+  - [kepyur](https://github.com/gilankpam/kepyur): WebUSB web app (https://gilankpam.github.io/kepyur/, chrome/edge), readme says "macOS: nothing to set up". 20 MS/s default, 40 optional
+  - [fpvDROID](https://github.com/Auburn/fpvDROID): macOS 13+ .dmg (unsigned, gatekeeper "open anyway")
+- mac reports:
+  - works: kepyur issue #36, M2 Mac mini + Buffalo thru a usb-c hub (built-in usb-a ports kept disconnecting), 20 MS/s, live NTSC colour w/ OSD, 12/24/26. 20 MS/s ran 20s w/ no loss, 40 MS/s needed one restart
+  - fails: kepyur issue #20, T4U v3, `LIBUSB_ERROR_IO` (prob cable/hub)
+- dongle cold plugs at usb 2, the apps kick it to usb 3 (colour needs usb 3)
+- **RTL8812AU does NOT work** (no LA block). lots of "AC1200" sticks are AU so check the usb id
+- at 20 MS/s thats ~1050 samples per active line, so its limited by the 4.2 MHz video bw not the sampling = full quality analog
+
+others, ranked (for a mac, cheapest/easiest first):
+
+| # | path | what you get | mac? | effort | notes |
+|---|---|---|---|---|---|
+| 1 | RTL8812BU dongle + kepyur / fpvDROID | raw IQ 20-40 MS/s -> live colour NTSC | yes, ready apps | low (buy ~$20 dongle) | best. 1 mac success, 1 mac failure reported |
+| 2 | MT7921AU dongle (COMFAST CF-952AX `3574:6211`, EDUP AX3000M `0e8d:7961`) + [BirriaSDR](https://github.com/luigifcruz/BirriaSDR) | raw IQ only, 10-80 MS/s, 4500-6615 MHz. [SkyTune-FPV](https://github.com/m8n6/SkyTune-FPV) shows live PAL colour on windows | IQ lib tested on apple silicon, no mac video app | medium (glue BirriaSDR -> kepyur decoder) | |
+| 3 | analog 5.8G AV sender / backup cam receiver already in the house | composite out | via usb composite grabber | trivial if you have one | retune vtx onto its channel (5725-5875) |
+| 4 | Gemtek W1700K ISP gateway (MT7996) + [w1700k-sdr](https://github.com/h0m3us3r/w1700k-sdr) | raw 14bit IQ 40-320 MS/s, LO 4.647-7.509 GHz, covers 5658 | linux host | high (serial console install) | rare outside quantum fiber, ~€110 used |
+| 5 | MT7981 router (OpenWrt One) + [openwrt-one-sdr](https://github.com/alphafox02/openwrt-one-sdr) | raw IQ 40 MS/s | linux/udp | high | **stuck at 5190/5230 MHz today (<5.3 GHz)**, below the vtx's 5362 min. key test = tune it higher |
+| 6 | Pi 5 wifi (BCM43455c0) + [pi5-wifi-sdr](https://github.com/TheOddSock/pi5-wifi-sdr) snapshots | 16k sample bursts at 20/80 MS/s, ~16 bursts/s (~1-1.5% duty) | pi -> mac | medium-high | slow-scan stills (~5-10 s each), no live video. continuous mode is 769 kS/s (~40 samples/line) + private controller |
+| 7 | ath9k spectral scan router (WDR4300, WNDR3800, ...) | 56 bin FFT, peak bin as FM discriminator | linux/nc | medium | ~2.9us FFT window -> ~18-20 columns max. ~20x240-480 gray still in 1-5s, live = blobs |
+| 8 | diode detector (crystal video): resonator skirt slope + microwave schottky + 2-3 transistor amp -> TV AV in | analog B&W-ish composite | via TV / grabber | medium (soldering) | recognizable at 0.3-1m w/ a good diode (eg from a doppler motion sensor), snowy at 3m |
+| - | ESP32-C5 [C5VRX](https://github.com/Twotoz/C5VRX) | on chip demod -> CVBS out | via grabber | low (~$7 board) | not household but easy |
+| - | mac built-in wifi, phones, TVs, intel/nexmon CSI | nothing usable | | | dead ends (CSI only on decoded frames, no IQ) |
+
+so the plan of record for actually seeing the feed: get an RTL8812BU dongle (T3U Plus or the buffalo), try kepyur in chrome, fpvDROID as backup. vtx stays on R1 5658 or wherever
+
 ## can the laptop's own wifi see the vtx? (`rf/`)
 laptop wifi = broadcom BCM4388. it cant demodulate anything: macos gives no IQ / spectral scan / CSI, and nexmon doesnt support the 4388. but a 25mW FM carrier sitting in a wifi channel should still show up as noise / busy time / rate drops. plan:
 - park the vtx on A7 = 5745 = wifi ch149 (phone hotspot on ch149 so the laptop is associated right there)
@@ -162,3 +194,4 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - elrs rx notes + plan, all routes need a bodge wire to an stm32 adc pin
 - elrs rx wifi up: laptop on the rx's ap, web ui at 10.0.0.1. rx runs elrs 3.5.6 on an ESP8285 (not 3.4.3). airport serial option = possible M4 pipe
 - camcap design (cam pad -> TX1 adc capture), local bf build ok, nothing flashed yet. mcu is really STM32G473CEU6
+- survey of commodity radios for 5.8G FM (research/). RTL8812BU dongle + kepyur/fpvDROID = ready made mac path (1 mac success report, 1 failure). RTL8812AU doesnt work. nothing bought yet
