@@ -130,7 +130,12 @@ Channel_CCA_149   hop@5658 n=6 0.83±2.04     hop@5745 n=6 83.33±40.82
 ## battery + elrs rx notes
 - battery plugged in partway thru test2: 1S 3.85V, fine
 - w/ battery: RX rate 0, arming flags RXLOSS CLI (pocket radio was off, so expected)
-- onboard rx = ESP8285 + SX1280, elrs target "BETAFPV 2.4GHz AIO RX", stock fw 3.4.3. looks unpowered on usb only
+- onboard rx = ESP8285 + SX1280, elrs product "BETAFPV 2.4GHz AIO RX". betafpv lists stock fw as 3.4.3 but this unit runs **3.5.6** (ee188b) ISM2G4, target `Unified_ESP8285_2400_RX` (so esp8285 confirmed). looks unpowered on usb only
+- rx wifi: turned on from the pocket's elrs lua (WiFi Connectivity -> Enable RX WiFi). rx puts up the default "ExpressLRS RX" ap (default elrs pw), joined it from the mac, web ui at http://10.0.0.1
+  - w/ pocket off it never showed up in the mac wifi list, even tho "wifi auto-on interval" = 60s. only came up via lua
+  - runtime opts: uart baud 420000, serial protocol CRSF, lock on first connection ON, model match off, telemetry not forced off, binding storage persistent (bound)
+  - "Use as AirPort Serial device" OFF. airport = transparent serial over the elrs link -> candidate pipe for M4
+  - theres also a home network option (rx joins an existing wifi in station mode instead of its own ap)
 - elrs has an MSP2WIFI bridge (esp8285 wifi -> msp), ceiling ~40-180 kB/s. elrs 4.2.0-RC1 PR #3815 keeps the link up while wifi is on
 - none of that helps on its own bc the fc still never has pixels
 
@@ -153,3 +158,4 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - keyed vtx tests: pit mode doesnt work on this vtx (test1). freq hop R1<->A7 (test2) shows up clearly in per-channel CCA: ch132 98% / ch149 0-5% at 5658, ch132 0% / ch149 100% at 5745, 6/6 hops. laptop wifi = vtx detector
 - vtx is powered by usb 5V (was the ready=1 TBD). battery 1S 3.85V ok, rx shows RXLOSS w/ radio off
 - elrs rx notes + plan, all routes need a bodge wire to an stm32 adc pin
+- elrs rx wifi up: laptop on the rx's ap, web ui at 10.0.0.1. rx runs elrs 3.5.6 on an ESP8285 (not 3.4.3). airport serial option = possible M4 pipe
