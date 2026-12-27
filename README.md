@@ -54,9 +54,29 @@ so best case ~99 KB/s out of the fc. for comparison:
   - entropy 5.74 bits/byte, 0 JPEG/PNG/RIFF/GIF signatures. 10 "h264 nal" hits but thats 5 bytes, chance in 14MB
   - no images stored anywhere. dump itself is gitignored (`*.bin`)
 
+## vtx control (`vtx/`)
+- `vtxctl.py`: read/set vtx band/chan/freq/power/pit over msp, **runtime only** (never sends EEPROM_WRITE, power cycle undoes it). payload layout from betaflight [`src/main/msp/msp.c`](https://github.com/betaflight/betaflight/blob/master/src/main/msp/msp.c) MSP_SET_VTX_CONFIG, see also [`vtx_smartaudio.c`](https://github.com/betaflight/betaflight/blob/master/src/main/io/vtx_smartaudio.c)
+- only sends the 11 byte form, the optional vtxtable extension after it would clobber the vtxtable
+- `keyer.py`: toggles vtx on/off (pit mode) or hops channels on a timer, logs each change + readback to `keyer_<ts>.csv`, restores the start settings on exit/ctrl+c
+
+vtxtable on this fc (MHz):
+```
+A BOSCAM_A  5865 5845 5825 5805 5785 5765 5745 5725
+B BOSCAM_B  5733 5752 5771 5790 5809 5828 5847 5866
+E BOSCAM_E  5705 5685 5665 5645 5885 5905 5925 5945
+F FATSHARK  5740 5760 5780 5800 5820 5840 5860 5880
+R RACEBAND  5658 5695 5732 5769 5806 5843 5880 5917
+L LOWRACE   5362 5399 5436 5473 5510 5547 5584 5621
+power idx: 1=25mW 2=100 3=200 4=400 5=PIT
+```
+- current: R1 5658MHz, 25mW, NTSC
+- VTX_CONFIG says ready=1 even w/ just usb plugged in. so smartaudio is answering -> vtx might be getting usb power?? TBD, check w/ battery in vs out
+- A7 = 5745 = same center as wifi ch149, thats the one to key for the wifi test below
+
 ## log
 
 ### 12/26
 - usb = serial only, no uvc (above)
 - cli dump: `vcd_video_system = NTSC`, vtx R1 5658MHz, power idx 1 (25mW), `OSD: MAX7456 (30 x 13)`
 - msp probing: 0 unsolicited bytes, ~100 msg/s cap, best ~99 KB/s via DATAFLASH_READ. flash = blackbox logs only
+- vtx runtime control + keyer script. A7 (5745) overlaps wifi ch149
