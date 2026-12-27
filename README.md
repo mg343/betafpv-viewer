@@ -221,6 +221,7 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - `rx/check_dongle.sh`: right chip? usb 3?
 - bring-up steps + what works so far in **`rx/BRINGUP.md`**. third party code cloned into `rx/vendor/` (gitignored, link upstream)
 - own decoder synthetic test (`python3 rx/fmvideo.py test`): 20 MS/s 15 dB snr corr 0.9947, 40 MS/s cs16 file 0.9958, 9 dB snr 0.9889. ~1335 h-syncs, 99.6% regular spacing. no real rf through it yet
+- stress test (`python3 rx/stress.py`, `rx/STRESS.md`): 52 synthetic cases pass (low snr, offset/drift, adc overload, lost usb banks, wifi on ch132, multipath, dc spur, flipped spectrum, no signal). works down to ~4 dB band snr. weak spot = lost usb banks, >~1% dropped in the capture json -> re-record
 
 ## goggles
 - parametric "universal" phone fpv goggle in openscad (`goggles/phone_fpv_goggle.scad`), phone size / ipd / lens params up top
@@ -251,3 +252,5 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - so picked the RTL8812BU dongle route, bought the T4U V3 + usb-c adapter
 - staged receiver software in `rx/` (vendor clones ignored) + own fm demod decoder. fmvideo synthetic test corr 0.995
 - parametric universal phone goggle in openscad (`goggles/`), stls for 4 presets + hood rendered, not printed yet
+- stress tested rx/fmvideo.py against snowcatcher's real capture format (52 synthetic cases, all pass). fixed a dc spur bug + path B json lookup, added overload / dropped bank warnings. lost usb banks are the thing to watch
+- research round 2: ai / defense / radio direction notes + contrarian next steps (`research/*_directions.md`)

@@ -131,3 +131,14 @@ plain numpy: mix -> 10 MHz channel lp (/2 to 20 MS/s at 40) -> `angle(x[n] conj 
 all PASS. source vs decoded: `rx/test_source.png`, `rx/test_decoded.png` (case A). pure noise -> "no h-sync found", exit 1. ~2.5 s per 0.1 s of 40 MS/s iq, so offline only.
 
 caveats until real rf goes through it: assumes linear FM, no pre-emphasis (a real vtx may use some -> edges a bit off), fixed line numbering from the v-sync (a camera with odd timing may shift rows), and progressive (non-interlaced) cameras get line-doubled fields.
+
+## what the stress test says (12/27, `python3 rx/stress.py`, table in `rx/STRESS.md`)
+synthetic signal shaped like a real `record` capture (40 MS/s, +8 MHz, cs16), all 52 cases pass. what matters for the real thing:
+- picture holds down to ~4 dB snr over the 40 MHz band (~7 dB in channel), corr 0.978. at 2 dB its gone (57% of h-syncs regular, no v-sync)
+- lost usb banks are the weak spot. `record` just leaves them out of the file, so the line timing tears: 0.5% lost = fine (0.996), 2% = 0.946, 5% = 0.775, 10% = no frame. same 2% w/ zero stand-ins = 0.995. so if the .json says `dropped` more than ~1% of `banks`, re-record (other port, no hub, or 20 MS/s) before blaming the decoder. fmvideo now prints the recorder's dropped/skipped/mended counts
+- adc level barely matters from +3 to -30 dBFS (fm is constant envelope). fmvideo warns if >1% of samples clip or the level is under -40 dBFS
+- vtx off by up to 3 MHz from what we tell it, 2 MHz/s thermal drift, deviation x0.5-x1.6, pre-emphasis, iq imbalance, a flipped spectrum (w/ --offset auto): all still ~0.996
+- a dc spur at the chip centre used to kill it (it sits 8 MHz below R1, inside our channel). fixed: dc block before mixing when the offset is > 2.5 MHz
+- wifi on ch132 (same freq as R1) at the vtx's level drops it to ~0.92 and costs v-syncs. if the picture tears in bursts, check for a ch132 ap nearby
+- path B (`record --path-b` -> NAME-b.cs16) now finds NAME.json
+- speed: ~0.03x real time, 88 ms of signal in ~2.7 s. fine for checking captures, not for live (thats what snowcatcher / fpvDROID are for)

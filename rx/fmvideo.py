@@ -72,6 +72,11 @@ def medfilt(a, k=7):
 def demod(iq, fs, offset):
     # IQ at fs, signal centred at +offset Hz -> instantaneous frequency (Hz) at fs2
     n = np.arange(len(iq))
+    if abs(offset) >= 2.5e6:
+        # dc block: lo leakage / a dc spur at the chip centre sits inside our channel when we tune
+        # beside it (R1: 8 MHz below the carrier) and pulls the discriminator. the fm signal never
+        # gets within ~3 MHz of dc here, so take out everything within ~+-0.3 MHz of it
+        iq = iq - fir(iq, lowpass(50e3, fs, 255)).astype(np.complex64)
     x = iq * np.exp(-2j * np.pi * offset / fs * n).astype(np.complex64)
     x = fir(x, lowpass(10e6, fs, 63 if fs < 30e6 else 95))   # ~20 MHz channel (Carson ~18-20)
     if fs >= 30e6:                                           # 40 MS/s -> 20 MS/s
@@ -363,9 +368,18 @@ def test():
 # --- files ---------------------------------------------------------------------
 def load(path, a):
     meta = {}
-    js = a.json or (os.path.splitext(path)[0] + ".json")
+    stem = os.path.splitext(path)[0]
+    js = a.json or (stem + ".json")
+    if not os.path.exists(js) and stem.endswith(("-b", "_b")):
+        js = stem[:-2] + ".json"            # path B (snowcatcher `record --path-b` -> NAME-b.cs16) uses path A's json
     if os.path.exists(js):
         meta = json.load(open(js))
+        res = meta.get("result") or {}
+        bad = {k: res[k] for k in ("dropped", "skipped", "mended", "strays", "stale") if res.get(k)}
+        if bad:
+            print("  recorder reported %s: expect a few torn lines" % bad)
+        if res.get("error"):
+            print("  recorder error: %s" % res["error"])
     fs = float(a.fs or meta.get("sample_rate") or 40e6)
     fmt = a.fmt or ("cf32" if path.endswith((".cf32", ".fc32", ".cfile")) else meta.get("format", "cs16"))
     if fmt not in ("cs16", "cf32"):
@@ -391,13 +405,23 @@ def load(path, a):
         off = float(a.offset)
     elif a.freq and meta.get("centre_hz"):
         off = a.freq * 1e6 - float(meta["centre_hz"])
+    elif meta.get("shift_hz") is not None:
+        off = float(meta["shift_hz"])       # fpvDROID captures say where the carrier sat
+        print("  offset from the capture's shift_hz: %+.2f MHz" % (off / 1e6))
     else:
         off = auto_offset(iq, fs)
         print("  no --offset/--freq+json: auto offset %+.2f MHz" % (off / 1e6))
     print("%s: %s, %.0f MS/s, %d samples (%.1f ms) from %.3f s, offset %+.3f MHz%s"
           % (path, fmt, fs / 1e6, n, n / fs * 1e3, start / fs, off / 1e6, " (conj)" if a.flip else ""))
     if fmt == "cs16":
-        print("  adc rms %.1f%% of full scale" % (100 * np.sqrt(np.mean(np.abs(iq[:1 << 20]) ** 2))))
+        s = iq[:1 << 20]
+        rms = np.sqrt(np.mean(np.abs(s) ** 2))
+        clip = np.mean((np.abs(s.real) >= 2047 / 2048) | (np.abs(s.imag) >= 2047 / 2048))
+        print("  adc rms %.1f%% of full scale, %.2f%% of samples clipped" % (100 * rms, 100 * clip))
+        if clip > 0.01:
+            print("  WARNING: adc overloaded, lower --gain-db (or move the drone back)")
+        elif rms < 0.01:
+            print("  WARNING: very low adc level (%.0f dBFS), raise --gain-db" % (20 * np.log10(max(rms, 1e-9))))
     return iq, fs, off
 
 def main():
