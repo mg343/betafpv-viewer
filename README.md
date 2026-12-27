@@ -206,6 +206,7 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - M5: esp8285 wifi (MSP2WIFI style) for more bandwidth
 
 -> worked out in **`camcap/DESIGN.md`**: CAM pad -> 100 ohm -> TX1 pad (PA9 = ADC5_IN2, fast, unused by bf) w/ TIM20, sync from the adc analog watchdog. fallback RGB-LED pad PB2 (ADC2_IN12, slow). 10bit @ 2.5-3.2 MSPS, 2 line avg kills chroma. 128x96 = 12 KB of ~37.9 KB free ram. ~8 fps on stock usb (512B / 5ms), ~60 fps w/ a vcp patch (~0.8 MB/s). bf builds clean at e92c10887 (`make CONFIG=BETAFPVG473_V2`, ~110 KB flash free). its own milestones there (M0 dc check .. M4 esp). **nothing flashed yet**
+- `camcap/viewer.py` decodes the raw field into an image; synthetic self-test passes (0.90 corr), ready for real samples once the wire + M1 firmware exist. pulls the field over MSP2 (CAMCAP_START/READ/STOP, ids 0x3100-0x3103), finds the h-sync edges, rebuilds 128x96 gray. `python3 camcap/viewer.py test` = no hardware: 240 sync edges, corr 0.900, source vs decoded in `camcap/test_source.png` / `camcap/test_decoded.png`
 
 ## log
 
@@ -223,3 +224,4 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - survey of commodity radios for 5.8G FM (research/). RTL8812BU dongle + kepyur/fpvDROID = ready made mac path (1 mac success report, 1 failure). RTL8812AU doesnt work. nothing bought yet
 - survey 2: whats already in the house w/ an iq capable radio (rtl8812bu sticks, amd laptops w/ mt7921/7922, steam deck lcd, openwrt one / w1700k). nothing tested
 - mac built-in wifi (BCM4388) cant be an iq source: capture engine is in the fw but fw is signed + no iovar path on macos. detection only
+- camcap/viewer.py (mac side decoder) + synthetic self-test: 240 sync edges, 0.90 corr. no real samples yet (needs the wire + M1 fw)
