@@ -10,3 +10,7 @@ rf/bin/
 # big raw rf logs
 rf/*_scantest.csv
 rf/iorep_list.txt
+# betaflight clone / build output for camcap
+camcap/bf/
+*.hex
+*.elf

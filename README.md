@@ -147,6 +147,8 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - M4: live thumbnail over elrs telemetry
 - M5: esp8285 wifi (MSP2WIFI style) for more bandwidth
 
+-> worked out in **`camcap/DESIGN.md`**: CAM pad -> 100 ohm -> TX1 pad (PA9 = ADC5_IN2, fast, unused by bf) w/ TIM20, sync from the adc analog watchdog. fallback RGB-LED pad PB2 (ADC2_IN12, slow). 10bit @ 2.5-3.2 MSPS, 2 line avg kills chroma. 128x96 = 12 KB of ~37.9 KB free ram. ~8 fps on stock usb (512B / 5ms), ~60 fps w/ a vcp patch (~0.8 MB/s). bf builds clean at e92c10887 (`make CONFIG=BETAFPVG473_V2`, ~110 KB flash free). its own milestones there (M0 dc check .. M4 esp). **nothing flashed yet**
+
 ## log
 
 ### 12/26
@@ -159,3 +161,4 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - vtx is powered by usb 5V (was the ready=1 TBD). battery 1S 3.85V ok, rx shows RXLOSS w/ radio off
 - elrs rx notes + plan, all routes need a bodge wire to an stm32 adc pin
 - elrs rx wifi up: laptop on the rx's ap, web ui at 10.0.0.1. rx runs elrs 3.5.6 on an ESP8285 (not 3.4.3). airport serial option = possible M4 pipe
+- camcap design (cam pad -> TX1 adc capture), local bf build ok, nothing flashed yet. mcu is really STM32G473CEU6
