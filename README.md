@@ -254,3 +254,5 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - parametric universal phone goggle in openscad (`goggles/`), stls for 4 presets + hood rendered, not printed yet
 - stress tested rx/fmvideo.py against snowcatcher's real capture format (52 synthetic cases, all pass). fixed a dc spur bug + path B json lookup, added overload / dropped bank warnings. lost usb banks are the thing to watch
 - research round 2: ai / defense / radio direction notes + contrarian next steps (`research/*_directions.md`)
+
+- **12/28: first real picture.** dongle arrived, decoded the live Air65 feed off R1 (5658). `rx/first_light.png` is a frame straight from our own `rx/fmvideo.py` (grayscale/luma). snowcatcher `live` gives the colour real-time view. full bring-up notes in `rx/BRINGUP.md`
