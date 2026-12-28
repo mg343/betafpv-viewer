@@ -13,7 +13,7 @@ else
   xml=$(ioreg -p IOUSB -l -a 2>/dev/null)
 fi
 
-print -r -- "$xml" | /usr/bin/python3 -I -c '
+printf '%s\n' "$xml" | /usr/bin/python3 -I -c '
 import sys, plistlib
 
 # RTL8812BU / RTL8822B: the iq tap works. first five are in the snowcatcher/fpvdroid/kepyur id lists

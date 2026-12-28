@@ -142,3 +142,13 @@ synthetic signal shaped like a real `record` capture (40 MS/s, +8 MHz, cs16), al
 - wifi on ch132 (same freq as R1) at the vtx's level drops it to ~0.92 and costs v-syncs. if the picture tears in bursts, check for a ch132 ap nearby
 - path B (`record --path-b` -> NAME-b.cs16) now finds NAME.json
 - speed: ~0.03x real time, 88 ms of signal in ~2.7 s. fine for checking captures, not for live (thats what snowcatcher / fpvDROID are for)
+
+## first bring-up on real hardware (12/28)
+dongle arrived, plugged into the mac (usb-c -> usb-a usb 3 adapter, no hub). drone on battery (no usb to the FC, so no msp).
+- `check_dongle.sh`: cold-plugs at usb 2 (expected). after any streaming command it renegotiates to **USB 3 SuperSpeed 5 Gb/s, GOOD TO GO**. (fixed a `print`->`printf` so the script also runs under bash, not just zsh)
+- firmware: RTL8822B cut 3 (UMC) 2T2R, downloads + boots in ~1.6 s. one harmless `LCK timed out: LO not locked` warning during cal, IQK still completes
+- `record 5658 --discard --seconds 8`: **39063 banks, 320M samples, 8.000 s in 8.025 s wall, 0 dropped / 0 skipped / 0 stray / 0 mended**. the stress test's worry (lost usb banks) is a non-issue on this machine's usb 3 path
+- `live R1 --fullscreen --seconds 8`: wgpu/Metal renderer, window opens, **0 banks lost, DSP load 48%**, chip thermal 28 °C. real-time with headroom
+- logging gotcha: the app only mirrors logs to the terminal when stderr is a tty. piping/redirecting hides them, and macOS `script` block-buffers a long run. to watch a long run, don't; to capture a short one, run it under `script -q FILE ...` and read FILE after it exits
+- **signal:** with the drone mid-reboot ("telemetry lost", being replugged) the scan saw nothing above ~1.5 dB over floor on any channel, and a capture at 5658 had only a weak ~6 dB hump sitting at the chip centre, not the +8 MHz a healthy 5658 carrier should show. i.e. the rx chain is proven end to end; getting a picture is now purely about the drone transmitting a clean R1 carrier
+- to view the camera: `fpv-snowcatcher live R1` (window, press F for full screen), or open `dist/FPV_Snowcatcher.app`. it auto-locks when the carrier is present
