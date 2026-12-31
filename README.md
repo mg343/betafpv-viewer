@@ -4,9 +4,9 @@ getting the camera feed off a betafpv air65 II (tiny whoop) onto a computer, and
 
 **it works (12/28).** the whole chain runs: raw 5.8 GHz FM off the drone -> a $20 usb wifi dongle used as an sdr -> ntsc decode -> picture on the mac. our own decoder `rx/fmvideo.py` pulls clean frames (below); snowcatcher's `live` gives the real-time colour view.
 
-![decoded air65 camera feed](rx/first_light.png)
+![decoded air65 camera feed, in colour](rx/first_light_color.png)
 
-_a frame straight out of `rx/fmvideo.py`, off the live vtx. the osd reads R1 / AIR65 F / 3.50V / HOR._
+_a frame straight out of our own `rx/fmvideo.py` (`--color`), off the live vtx. the osd reads R1 / AIR65 F / 3.50V / HOR. ([grayscale/luma version](rx/first_light.png))_
 
 how it works, start to finish:
 - the video only exists as analog FM at 5.8 GHz (R1, 5658 MHz). usb is serial only and the fc never has the pixels, so usb alone cant do it
@@ -226,7 +226,8 @@ dongle: TP-Link Archer T4U V3 (RTL8812BU) + a usb-c to usb-a (usb 3) adapter. `2
 **first light (12/28):** dongle brought up on **usb 3 SuperSpeed**, firmware booted, 8 s at 40 MS/s with **0 dropped / 0 skipped banks**, real-time, DSP load 48%. scan saw R1 at **43.7 dB over floor** ("video-like"). a 2 s capture decoded through our own `rx/fmvideo.py`: adc 59% full scale, 0% clipped, 3038 h-syncs, **99.6% at 1-line spacing, 2.2 ns jitter, 5 full frames** -> `rx/first_light.png`. live colour view via `fpv-snowcatcher live R1`. full log in **`rx/BRINGUP.md`**.
 
 - to watch the camera: `fpv-snowcatcher live R1` (window, F for full screen), or open `rx/vendor/fpv-snowcatcher/dist/FPV_Snowcatcher.app`
-- to grab a frame ourselves: `fpv-snowcatcher record 5658 cap --seconds 2` then `python3 rx/fmvideo.py decode cap.cs16 --freq 5658 --out frame.png`
+- to grab a frame ourselves: `fpv-snowcatcher record 5658 cap --seconds 2` then `python3 rx/fmvideo.py decode cap.cs16 --freq 5658 --out frame.png` (add `--color` for colour)
+- `rx/fmvideo.py` now decodes **colour** too (`--color`): chroma demod at 3.58 MHz, phase-locked per line to the colour burst, YUV->RGB. `rx/first_light_color.png`
 - `rx/check_dongle.sh`: right chip? usb 3? (bash + zsh)
 - own decoder synthetic test (`python3 rx/fmvideo.py test`): 20 MS/s 15 dB snr corr 0.9947, 40 MS/s cs16 file 0.9958, 9 dB snr 0.9889
 - stress test (`python3 rx/stress.py`, `rx/STRESS.md`): 52 synthetic cases pass (low snr, offset/drift, adc overload, lost usb banks, wifi on ch132, multipath, dc spur, flipped spectrum, no signal). works down to ~4 dB band snr. the one thing to watch — lost usb banks — measured **0** over the real capture
@@ -266,3 +267,4 @@ dongle: TP-Link Archer T4U V3 (RTL8812BU) + a usb-c to usb-a (usb 3) adapter. `2
 
 - **12/28: first real picture.** dongle arrived, decoded the live Air65 feed off R1 (5658). `rx/first_light.png` is a frame straight from our own `rx/fmvideo.py` (grayscale/luma). snowcatcher `live` gives the colour real-time view. full bring-up notes in `rx/BRINGUP.md`
 - **12/28 (cont.): full bring-up on real hw.** usb 3 SuperSpeed, firmware boots in ~1.6 s, 8 s @ 40 MS/s with 0 dropped banks, DSP load 48%. R1 carrier 43.7 dB over floor. live capture decodes at 99.6% line lock / 2.2 ns jitter / 5 frames. fixed `check_dongle.sh` to run under bash too. readme now leads with "it works" + the decoded frame
+- **12/31: colour.** our own `rx/fmvideo.py` now decodes colour (`--color`), not just luma: pulls the 3.58 MHz chroma subcarrier, phase-locks it per line to the colour burst, YUV->RGB. `rx/first_light_color.png`. so the whole chain, raw iq -> colour picture, is ours end to end (snowcatcher stays the live real-time viewer)

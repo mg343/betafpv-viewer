@@ -1,17 +1,17 @@
-# our own analog fpv decoder: raw IQ (from the rtl8812bu, or synthetic) -> grayscale NTSC PNG.
+# our own analog fpv decoder: raw IQ (from the rtl8812bu, or synthetic) -> NTSC PNG (gray, or --color).
 # plain numpy, no scipy. not fast, not live: it's for checking a capture by eye and having
 # something we understand end to end. the real-time apps (snowcatcher / fpvDROID / kepyur)
-# do the same thing plus colour.
+# do the same thing, live.
 #
 #   python3 rx/fmvideo.py test
 #       synthesizes FM-modulated NTSC (noise + a frequency offset), round-trips it, prints
 #       sync stats + correlation, writes rx/test_source.png and rx/test_decoded.png
 #   python3 rx/fmvideo.py decode CAP.cs16 [--json CAP.json] [--freq 5658] [--fs 40e6]
 #                         [--offset 8e6 | --offset auto] [--fmt cs16|cf32] [--skip 0.5]
-#                         [--seconds 0.12] [--out frame.png] [--frames 1] [--flip]
+#                         [--seconds 0.12] [--out frame.png] [--frames 1] [--flip] [--color]
 #       decodes a capture. with a snowcatcher `record` .json beside it, fs and the chip centre
 #       come from there and --freq (the vtx, MHz) gives the offset. --flip conjugates the IQ
-#       (in case a capture is spectrum-inverted).
+#       (in case a capture is spectrum-inverted). --color recovers chroma (burst-locked) too.
 #
 # chain: mix to baseband -> channel low-pass (+ /2 decimate at 40 MS/s) -> FM discriminator
 # angle(x[n] conj x[n-1]) -> video low-pass 4.2 MHz (+ 3.58 MHz notch, kills the colour dots)
@@ -35,6 +35,11 @@ W, FIELD_LINES = 640, 240      # output: 640x480 frame = 2 x 240-line fields
 # FM levels from a real vtx (snowcatcher's bench: sync tip -6, blanking -2.3, white +4 MHz).
 # we use a straight line through blanking/white: 63 kHz per IRE
 F_BLANK, HZ_PER_IRE = -2.3e6, 63e3
+
+# colour decode (--color): chroma is a quadrature subcarrier at FSC, phase-referenced per line to
+# the colour burst. HUE_DEG rotates the whole colour wheel, SAT scales it, VSIGN flips R<->B if the
+# spectrum came through inverted. tuned by eye on a real capture.
+CHROMA_BW, HUE_DEG, SAT, VSIGN = 0.6e6, 0.0, 0.35, 1
 
 
 # --- small dsp helpers -------------------------------------------------------
@@ -69,7 +74,7 @@ def medfilt(a, k=7):
 
 
 # --- demod -------------------------------------------------------------------
-def demod(iq, fs, offset):
+def demod(iq, fs, offset, want_comp=False):
     # IQ at fs, signal centred at +offset Hz -> instantaneous frequency (Hz) at fs2
     n = np.arange(len(iq))
     if abs(offset) >= 2.5e6:
@@ -82,8 +87,10 @@ def demod(iq, fs, offset):
     if fs >= 30e6:                                           # 40 MS/s -> 20 MS/s
         x, fs = x[::2], fs / 2
     d = np.angle(x[1:] * np.conj(x[:-1])) * fs / (2 * np.pi)
-    v = fir(d, lowpass(4.2e6, fs, 63))                       # video bandwidth
-    v = fir(v, notch(FSC, 0.6e6, fs, 63))                    # luma only: drop the chroma subcarrier
+    comp = fir(d, lowpass(4.2e6, fs, 63))                    # composite video (luma + chroma)
+    v = fir(comp, notch(FSC, 0.6e6, fs, 63))                 # luma only: drop the chroma subcarrier
+    if want_comp:
+        return v.astype(np.float32), comp.astype(np.float32), fs
     return v.astype(np.float32), fs
 
 def auto_offset(iq, fs):
@@ -203,6 +210,58 @@ def build_fields(v, fs, s):
         out.append(dict(t=tv, parity=parity, phase=ph, img=img, rows=int(((m >= 0) & (m < FIELD_LINES)).sum())))
     return out
 
+def build_color_fields(v, comp, fs, s):
+    # same geometry as build_fields, but each line also recovers colour. chroma = comp mixed down
+    # by a local FSC oscillator, low-passed; the colour burst on each back porch gives the phase to
+    # derotate it to (then it's U=B-Y / V=R-Y). YUV + luma -> RGB.
+    Hs = H * fs
+    hs, out = s["hs"], []
+    tipl, blankl = levels_at(v, hs, fs)
+    ar = np.arange(len(comp))
+    cb = fir(comp * np.exp(-2j * np.pi * FSC / fs * ar).astype(np.complex64),
+             lowpass(CHROMA_BW, fs, 63)).astype(np.complex64)
+    cb -= cb.mean()                                         # drop the uniform colour cast (lo leakage in the chroma band)
+    bw0, bw1 = int(5.3e-6 * fs), int(7.8e-6 * fs)            # colour burst sits on the back porch
+    bidx = np.clip(hs[:, None].astype(int) + np.arange(bw0, bw1)[None, :], 0, len(cb) - 1)
+    burst_hs = cb[bidx].mean(1)                              # one phasor per h-sync
+    hue = np.exp(1j * np.deg2rad(HUE_DEG))
+    xs = np.linspace(0, ACT_LEN * fs, W, endpoint=False)
+    for k, tv in enumerate(s["vs"]):
+        prev = hs[(hs < tv - 1.5 * Hs) & (hs > tv - 12 * Hs)]
+        if len(prev) == 0:
+            continue
+        ph = ((tv - prev[-1]) / Hs) % 1.0
+        parity = 1 if (ph < 0.25 or ph > 0.75) else 2
+        tend = s["vs"][k + 1] if k + 1 < len(s["vs"]) else tv + 263 * Hs
+        sel = np.flatnonzero((hs > tv) & (hs < tend))
+        if len(sel) < 200:
+            continue
+        d = (hs[sel] - tv) / Hs
+        m = np.round(d - (18.0 if parity == 1 else 18.5)).astype(int)
+        tip, blank = medfilt(tipl[sel]), medfilt(blankl[sel])
+        img = np.full((FIELD_LINES, W, 3), np.nan, np.float32)
+        for e, row, tp, bl, B in zip(hs[sel], m, tip, blank, burst_hs[sel]):
+            if 0 <= row < FIELD_LINES:
+                pos = e + ACT_START * fs + xs
+                if pos[-1] + 1 >= len(v):
+                    break
+                line = np.interp(pos, ar, v)
+                Y = np.clip(((line - bl) / max(bl - tp, 1.0) * 40.0 - 7.5) / 92.5, 0, 1)
+                cl = np.interp(pos, ar, cb.real) + 1j * np.interp(pos, ar, cb.imag)
+                z = cl / B * hue if abs(B) > 1e-9 else np.zeros_like(cl)   # /B: derotate AND scale to burst=1
+                U = SAT * (-z.real)
+                Vv = SAT * (-z.imag) * VSIGN
+                rgb = np.stack([Y + 1.13983 * Vv,
+                                Y - 0.39465 * U - 0.58060 * Vv,
+                                Y + 2.03211 * U], axis=-1)
+                img[row] = np.clip(rgb, 0, 1) * 255
+        for r in range(FIELD_LINES):
+            if np.isnan(img[r, 0, 0]):
+                img[r] = img[r - 1] if r > 0 and not np.isnan(img[r - 1, 0, 0]) else 0
+        out.append(dict(t=tv, parity=parity, phase=ph, img=img,
+                        rows=int(((m >= 0) & (m < FIELD_LINES)).sum())))
+    return out
+
 def frames_from(fields):
     # pair field 1 + the following field 2 into a frame. progressive cameras (one parity
     # only): line-double each field
@@ -213,22 +272,25 @@ def frames_from(fields):
         if len(pars) == 1:
             frames.append(np.repeat(f["img"], 2, axis=0)); i += 1; continue
         if f["parity"] == 1 and i + 1 < len(fields) and fields[i + 1]["parity"] == 2:
-            fr = np.empty((2 * FIELD_LINES, W), np.float32)
+            fr = np.empty((2 * FIELD_LINES,) + f["img"].shape[1:], np.float32)
             fr[0::2], fr[1::2] = f["img"], fields[i + 1]["img"]
             frames.append(fr); i += 2
         else:
             i += 1
     return frames
 
-def decode(iq, fs, offset, verbose=True):
+def decode(iq, fs, offset, verbose=True, color=False):
     t0 = time.time()
-    v, fs2 = demod(iq, fs, offset)
+    if color:
+        v, comp, fs2 = demod(iq, fs, offset, want_comp=True)
+    else:
+        v, fs2 = demod(iq, fs, offset)
     sgn = pick_polarity(v, fs2)
     v = sgn * v
     s = find_sync(v, fs2)
     if s is None:
         return None, None, "no h-sync found (no signal / wrong offset / too weak)"
-    fields = build_fields(v, fs2, s)
+    fields = build_color_fields(v, sgn * comp, fs2, s) if color else build_fields(v, fs2, s)
     frames = frames_from(fields)
     hs = s["hs"]
     dh = np.diff(hs) / (H * fs2)
@@ -433,7 +495,7 @@ def main():
     ap.add_argument("--offset", help="signal offset from capture centre, Hz, or 'auto'")
     ap.add_argument("--skip", type=float, default=0.0); ap.add_argument("--seconds", type=float)
     ap.add_argument("--out", default=os.path.join(HERE, "frame.png"))
-    ap.add_argument("--frames", type=int, default=1); ap.add_argument("--flip", action="store_true")
+    ap.add_argument("--frames", type=int, default=1); ap.add_argument("--flip", action="store_true"); ap.add_argument("--color", action="store_true")
     a = ap.parse_args()
     if a.mode == "test":
         sys.exit(0 if test() else 1)
@@ -442,7 +504,7 @@ def main():
     if a.seconds is None:
         a.seconds = 0.04 * a.frames + 0.08
     iq, fs, off = load(a.file, a)
-    frames, st, err = decode(iq, fs, off)
+    frames, st, err = decode(iq, fs, off, color=a.color)
     if err or not frames:
         sys.exit("no picture: %s. try --offset auto, --flip, or another --skip" % (err or "no full frame"))
     base, ext = os.path.splitext(a.out)
