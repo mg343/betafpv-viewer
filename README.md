@@ -2,11 +2,17 @@
 
 getting the camera feed off a betafpv air65 II (tiny whoop) onto a computer, and onto an android phone in a headset. not flying fpv, just want the video.
 
-where its at (12/27):
+**it works (12/28).** the whole chain runs: raw 5.8 GHz FM off the drone -> a $20 usb wifi dongle used as an sdr -> ntsc decode -> picture on the mac. our own decoder `rx/fmvideo.py` pulls clean frames (below); snowcatcher's `live` gives the real-time colour view.
+
+![decoded air65 camera feed](rx/first_light.png)
+
+_a frame straight out of `rx/fmvideo.py`, off the live vtx. the osd reads R1 / AIR65 F / 3.50V / HOR._
+
+how it works, start to finish:
 - the video only exists as analog FM at 5.8 GHz (R1, 5658 MHz). usb is serial only and the fc never has the pixels, so usb alone cant do it
-- way in = a cheap usb wifi dongle used as an sdr. TP-Link Archer T4U V3 (RTL8812BU) gives raw iq, software demods it to ntsc. bought, on the way
-- receive software staged + tested on synthetic signal in `rx/`, start w/ `rx/BRINGUP.md`. own decoder `rx/fmvideo.py`: 0.995 corr on a synthetic fm ntsc signal
-- headset: android phone running fpvDROID goggles mode in a printed universal phone goggle (`goggles/`)
+- way in = a cheap usb wifi dongle (TP-Link Archer T4U V3, RTL8812BU) used as an sdr: it exposes raw iq, software demods it to ntsc. **arrived + brought up: usb 3, 0 dropped banks, decodes the live feed** (`rx/`, start w/ `rx/BRINGUP.md`)
+- two decoders: snowcatcher `live` for the real-time colour picture, our own `rx/fmvideo.py` for grabbing + understanding frames end to end
+- headset: android phone running fpvDROID goggles mode in a printed universal phone goggle (`goggles/`, designed, not printed yet)
 - the mac's own wifi can detect the vtx (`rf/`) but cant give iq
 - backup w/ no rf at all: bodge wire cam -> stm32 adc (`camcap/`). designed, nothing flashed
 
@@ -117,7 +123,7 @@ others, ranked (for a mac, cheapest/easiest first):
 | - | ESP32-C5 [C5VRX](https://github.com/Twotoz/C5VRX) | on chip demod -> CVBS out | via grabber | low (~$7 board) | not household but easy |
 | - | mac built-in wifi, phones, TVs, intel/nexmon CSI | nothing usable | | | dead ends (CSI only on decoded frames, no IQ) |
 
-plan of record: RTL8812BU dongle (went w/ the T4U V3), see the receiver section below
+plan of record: RTL8812BU dongle (went w/ the T4U V3). **done, it works** — see the receiver section below
 
 ### mac built-in wifi = dead end for iq (`research/mac_bcm4388.md`)
 - this mac = M4 Pro, wifi = Broadcom BCM4388 (module "mriya", fw image `tokara.trx`)
@@ -214,14 +220,17 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 -> worked out in **`camcap/DESIGN.md`**: CAM pad -> 100 ohm -> TX1 pad (PA9 = ADC5_IN2, fast, unused by bf) w/ TIM20, sync from the adc analog watchdog. fallback RGB-LED pad PB2 (ADC2_IN12, slow). 10bit @ 2.5-3.2 MSPS, 2 line avg kills chroma. 128x96 = 12 KB of ~37.9 KB free ram. ~8 fps on stock usb (512B / 5ms), ~60 fps w/ a vcp patch (~0.8 MB/s). bf builds clean at e92c10887 (`make CONFIG=BETAFPVG473_V2`, ~110 KB flash free). its own milestones there (M0 dc check .. M4 esp). **nothing flashed yet**
 - `camcap/viewer.py` decodes the raw field into an image; synthetic self-test passes (0.90 corr), ready for real samples once the wire + M1 firmware exist. pulls the field over MSP2 (CAMCAP_START/READ/STOP, ids 0x3100-0x3103), finds the h-sync edges, rebuilds 128x96 gray. `python3 camcap/viewer.py test` = no hardware: 240 sync edges, corr 0.900, source vs decoded in `camcap/test_source.png` / `camcap/test_decoded.png`
 
-## receiver (`rx/`)
-- dongle bought: TP-Link Archer T4U V3 (RTL8812BU) + a usb-c to usb-a (usb 3) adapter for the mac
-- 2357:0115 (T4U v3) is already in the supported id lists of snowcatcher, fpvDROID and kepyur, no patching
-- plan: FPV_Snowcatcher first (built from source, `record` dumps 40 MS/s cs16 iq), fpvDROID desktop / kepyur in chrome as backups. recorded iq also goes thru our own decoder `rx/fmvideo.py`
-- `rx/check_dongle.sh`: right chip? usb 3?
-- bring-up steps + what works so far in **`rx/BRINGUP.md`**. third party code cloned into `rx/vendor/` (gitignored, link upstream)
-- own decoder synthetic test (`python3 rx/fmvideo.py test`): 20 MS/s 15 dB snr corr 0.9947, 40 MS/s cs16 file 0.9958, 9 dB snr 0.9889. ~1335 h-syncs, 99.6% regular spacing. no real rf through it yet
-- stress test (`python3 rx/stress.py`, `rx/STRESS.md`): 52 synthetic cases pass (low snr, offset/drift, adc overload, lost usb banks, wifi on ch132, multipath, dc spur, flipped spectrum, no signal). works down to ~4 dB band snr. weak spot = lost usb banks, >~1% dropped in the capture json -> re-record
+## receiver (`rx/`) — working
+dongle: TP-Link Archer T4U V3 (RTL8812BU) + a usb-c to usb-a (usb 3) adapter. `2357:0115` is already in the supported id lists of snowcatcher, fpvDROID and kepyur, no patching.
+
+**first light (12/28):** dongle brought up on **usb 3 SuperSpeed**, firmware booted, 8 s at 40 MS/s with **0 dropped / 0 skipped banks**, real-time, DSP load 48%. scan saw R1 at **43.7 dB over floor** ("video-like"). a 2 s capture decoded through our own `rx/fmvideo.py`: adc 59% full scale, 0% clipped, 3038 h-syncs, **99.6% at 1-line spacing, 2.2 ns jitter, 5 full frames** -> `rx/first_light.png`. live colour view via `fpv-snowcatcher live R1`. full log in **`rx/BRINGUP.md`**.
+
+- to watch the camera: `fpv-snowcatcher live R1` (window, F for full screen), or open `rx/vendor/fpv-snowcatcher/dist/FPV_Snowcatcher.app`
+- to grab a frame ourselves: `fpv-snowcatcher record 5658 cap --seconds 2` then `python3 rx/fmvideo.py decode cap.cs16 --freq 5658 --out frame.png`
+- `rx/check_dongle.sh`: right chip? usb 3? (bash + zsh)
+- own decoder synthetic test (`python3 rx/fmvideo.py test`): 20 MS/s 15 dB snr corr 0.9947, 40 MS/s cs16 file 0.9958, 9 dB snr 0.9889
+- stress test (`python3 rx/stress.py`, `rx/STRESS.md`): 52 synthetic cases pass (low snr, offset/drift, adc overload, lost usb banks, wifi on ch132, multipath, dc spur, flipped spectrum, no signal). works down to ~4 dB band snr. the one thing to watch — lost usb banks — measured **0** over the real capture
+- third party code cloned into `rx/vendor/` (gitignored, link upstream)
 
 ## goggles
 - parametric "universal" phone fpv goggle in openscad (`goggles/phone_fpv_goggle.scad`), phone size / ipd / lens params up top
@@ -256,3 +265,4 @@ everything needs one bodge wire: camera video -> a free STM32 ADC pad. then:
 - research round 2: ai / defense / radio direction notes + contrarian next steps (`research/*_directions.md`)
 
 - **12/28: first real picture.** dongle arrived, decoded the live Air65 feed off R1 (5658). `rx/first_light.png` is a frame straight from our own `rx/fmvideo.py` (grayscale/luma). snowcatcher `live` gives the colour real-time view. full bring-up notes in `rx/BRINGUP.md`
+- **12/28 (cont.): full bring-up on real hw.** usb 3 SuperSpeed, firmware boots in ~1.6 s, 8 s @ 40 MS/s with 0 dropped banks, DSP load 48%. R1 carrier 43.7 dB over floor. live capture decodes at 99.6% line lock / 2.2 ns jitter / 5 frames. fixed `check_dongle.sh` to run under bash too. readme now leads with "it works" + the decoded frame
